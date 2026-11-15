@@ -15,8 +15,12 @@ from __future__ import annotations
 
 import json
 import re
-import tomllib
 from dataclasses import dataclass
+
+try:
+    import tomllib
+except ImportError:  # pragma: no cover - tomllib only in Python >= 3.11
+    import tomli as tomllib
 from pathlib import Path
 from typing import Optional, Tuple
 
