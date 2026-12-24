@@ -1061,8 +1061,15 @@ class ClaudeDesktopAgent(JsonAgent):
         return Path.home() / '.config/Claude'
 
     def session_files(self) -> List[Path]:
+        # Real sessions are direct children of local-agent-mode-sessions/.
+        # The recursive glob also catches plugin/skill data nested in
+        # subdirectories (skills-plugin/.../icons.json, profiles/*.json, ...),
+        # which are not conversations, so keep only the top level.
+        sessions_dir = self.base_path / 'local-agent-mode-sessions'
         return [p for p in super().session_files()
-                if p.name not in self.SKIP_FILES and '.claude-plugin' not in p.parts]
+                if p.parent == sessions_dir
+                and p.name not in self.SKIP_FILES
+                and '.claude-plugin' not in p.parts]
 
     def sessions(self) -> List[Session]:
         sessions = []

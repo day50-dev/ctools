@@ -402,6 +402,29 @@ def test_claude_desktop_skips_config_files(tmp_path):
     assert [s.id for s in sessions] == ['ses_a']
 
 
+def test_claude_desktop_ignores_nested_plugin_data(tmp_path):
+    # hal.local: plugin/skill data nested under local-agent-mode-sessions/
+    # (skills-plugin/..., .claude-plugin/..., <uuid>/<uuid>/...) is not a
+    # conversation, even though it is a .json file the recursive glob matches.
+    _claude_desktop_session(tmp_path, [{"role": "user", "content": "hi"}])
+    plugin = tmp_path / 'local-agent-mode-sessions' / 'skills-plugin' / 'ab37' / 'f1be'
+    (plugin / '.claude-plugin').mkdir(parents=True)
+    (plugin / '.claude-plugin' / 'plugin.json').write_text('{}')
+    (plugin / 'manifest.json').write_text('{}')
+    skill = plugin / 'skills' / 'iphone-widget-builder'
+    (skill / 'profiles').mkdir(parents=True)
+    (skill / 'profiles' / 'ios-27.0.json').write_text('{}')
+    (skill / 'icons.json').write_text('{}')
+    (skill / 'config.json').write_text('{}')
+    nested = tmp_path / 'local-agent-mode-sessions' / 'ses_b' / 'ab37'
+    nested.mkdir(parents=True)
+    (nested / 'scheduled-tasks.json').write_text('{}')
+    (nested / 'rpm').mkdir()
+    (nested / 'rpm' / 'manifest.json').write_text('{}')
+    sessions = ClaudeDesktopAgent(tmp_path).sessions()
+    assert [s.id for s in sessions] == ['ses_a']
+
+
 def test_json_inject_system_round_trips(tmp_path):
     path = _claude_desktop_session(tmp_path, [{"role": "user", "content": "hi"}])
     ClaudeDesktopAgent(tmp_path).inject_system('ses_a', 'be brief')
